@@ -2,6 +2,10 @@ import PhysicalExam from '../models/PhysicalExam.js';
 import PhysicalResult from '../models/PhysicalResult.js';
 import { isValidObjectId } from '../middleware/sanitizeInput.js';
 
+const isValidScore = (score) =>
+  (typeof score === 'number' && Number.isFinite(score)) ||
+  (typeof score === 'string' && score.trim() !== '' && Number.isFinite(Number(score)));
+
 // Create a new physical exam record
 export const createPhysicalExam = async (req, res) => {
   try {
@@ -79,7 +83,7 @@ export const uploadPhysicalResults = async (req, res) => {
     }
 
     for (const item of results) {
-      if (!item || !isValidObjectId(item.studentId) || !Number.isFinite(Number(item.score))) {
+      if (!item || !isValidObjectId(item.studentId) || !isValidScore(item.score)) {
         return res.status(400).json({ success: false, message: "Invalid result entry" });
       }
     }
@@ -175,5 +179,4 @@ export const getMyPhysicalResults = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
-
 

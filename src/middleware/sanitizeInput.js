@@ -8,7 +8,6 @@ const isUnsafeKey = (key) =>
 /**
  * Recursively strips MongoDB operator keys ($...), dot-notation keys,
  * and prototype-pollution keys from objects/arrays in-place.
- * Safe for Express 5 where req.query is a read-only getter.
  */
 export const sanitizeValue = (value) => {
   if (value === null || typeof value !== "object") {
@@ -48,8 +47,14 @@ export const sanitizeInput = (req, _res, next) => {
   if (req.params && typeof req.params === "object") {
     sanitizeValue(req.params);
   }
-  if (req.query && typeof req.query === "object") {
-    sanitizeValue(req.query);
+  const query = req.query;
+  if (query && typeof query === "object") {
+    sanitizeValue(query);
+    Object.defineProperty(req, "query", {
+      value: query,
+      configurable: true,
+      writable: true,
+    });
   }
   next();
 };
