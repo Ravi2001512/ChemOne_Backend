@@ -4,6 +4,7 @@ import { createEmbedding, createBatchEmbeddings } from "../utils/embedding.js";
 import { index } from "../utils/pinecone.js";
 import bucket from "../config/gcs.js";
 import KnowledgeBase from "../models/KnowledgeBase.js";
+import { isValidObjectId } from "../middleware/sanitizeInput.js";
 import fs from "fs";
 import path from "path";
 
@@ -151,6 +152,9 @@ export const getKnowledgeBase = async (req, res) => {
 export const deleteKnowledgeBase = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid knowledge record ID" });
+    }
     const record = await KnowledgeBase.findById(id);
 
     if (!record) {

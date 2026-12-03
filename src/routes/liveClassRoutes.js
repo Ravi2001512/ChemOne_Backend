@@ -3,8 +3,16 @@ import jwt from "jsonwebtoken";
 import LiveClass from "../models/LiveClass.js";
 import User from "../models/User.js";
 import { protect, adminOnly } from "../middleware/authMiddleware.js";
+import { isValidObjectId } from "../middleware/sanitizeInput.js";
 
 const router = express.Router();
+
+router.param("id", (_req, res, next, id) => {
+  if (!isValidObjectId(id)) {
+    return res.status(400).json({ message: "Invalid live class ID" });
+  }
+  next();
+});
 
 // Helper to extract YouTube video ID from various link formats
 const extractYoutubeId = (url) => {
@@ -36,10 +44,10 @@ router.get("/", protect, async (req, res) => {
   try {
     const { batch, status } = req.query;
     const filter = {};
-    if (batch && batch !== "All") {
+    if (typeof batch === "string" && batch && batch !== "All") {
       filter.$or = [{ batch: "All" }, { batch }];
     }
-    if (status) {
+    if (typeof status === "string" && status) {
       filter.status = status;
     }
     const liveClasses = await LiveClass.find(filter).sort({ scheduledAt: -1, createdAt: -1 });

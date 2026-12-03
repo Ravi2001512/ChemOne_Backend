@@ -1,5 +1,6 @@
 import PhysicalExam from '../models/PhysicalExam.js';
 import PhysicalResult from '../models/PhysicalResult.js';
+import { isValidObjectId } from '../middleware/sanitizeInput.js';
 
 // Create a new physical exam record
 export const createPhysicalExam = async (req, res) => {
@@ -32,6 +33,9 @@ export const getPhysicalExams = async (req, res) => {
 export const updatePhysicalExam = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid exam ID" });
+    }
     const { title, date, batch, totalMarks } = req.body;
     const exam = await PhysicalExam.findByIdAndUpdate(
       id,
@@ -49,6 +53,9 @@ export const updatePhysicalExam = async (req, res) => {
 export const deletePhysicalExam = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid exam ID" });
+    }
     const exam = await PhysicalExam.findById(id);
     if (!exam) return res.status(404).json({ success: false, message: "Exam not found" });
 
@@ -67,8 +74,14 @@ export const uploadPhysicalResults = async (req, res) => {
   try {
     const { examId, results } = req.body; // results: [{ studentId, score }]
 
-    if (!examId || !results || !Array.isArray(results)) {
+    if (!isValidObjectId(examId) || !results || !Array.isArray(results)) {
       return res.status(400).json({ success: false, message: "Invalid data" });
+    }
+
+    for (const item of results) {
+      if (!item || !isValidObjectId(item.studentId) || !Number.isFinite(Number(item.score))) {
+        return res.status(400).json({ success: false, message: "Invalid result entry" });
+      }
     }
 
     const savedResults = await Promise.all(results.map(async (item) => {
@@ -93,6 +106,9 @@ export const uploadPhysicalResults = async (req, res) => {
 export const getPhysicalExamResults = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid exam ID" });
+    }
     const results = await PhysicalResult.find({ exam: id }).populate('student', 'name indexNumber');
     res.status(200).json({ success: true, results });
   } catch (error) {
@@ -104,6 +120,9 @@ export const getPhysicalExamResults = async (req, res) => {
 export const getBatchResultsForStudent = async (req, res) => {
   try {
     const { id } = req.params; // exam ID
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid exam ID" });
+    }
     const studentBatch = req.user.batch;
 
     const exam = await PhysicalExam.findById(id);
@@ -138,6 +157,9 @@ export const getMyPhysicalResults = async (req, res) => {
 
     // Admin can request history for any student
     if (req.user.role === 'instructor' && req.query.studentId) {
+      if (!isValidObjectId(req.query.studentId)) {
+        return res.status(400).json({ success: false, message: "Invalid student ID" });
+      }
       studentId = req.query.studentId;
     }
 

@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import resend from "../config/resend.js";
 import ScanSession from "../models/ScanSession.js";
+import { isValidObjectId, escapeRegex } from "../middleware/sanitizeInput.js";
 
 
 
@@ -12,7 +13,14 @@ export const registerUser = async (req, res) => {
     const { name, email, password, role, batch } = req.body;
 
     // --- Input validation ---
-    if (!name || !email || !password) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         message: "All fields are required.",
       });
@@ -46,7 +54,7 @@ export const registerUser = async (req, res) => {
     const userRole = role && validRoles.includes(role) ? role : "student";
 
     // Validate batch for students
-    if (userRole === "student" && (!batch || batch.trim() === "")) {
+    if (userRole === "student" && (typeof batch !== "string" || batch.trim() === "")) {
       return res.status(400).json({
         message: "Please select your batch.",
       });
@@ -122,7 +130,7 @@ export const loginUser = async (req, res) => {
     const { email, password } = req.body;
 
     // Input validation
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return res.status(400).json({
         message: "Email and password are required.",
       });
@@ -184,7 +192,7 @@ export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
 
-    if (!email) {
+    if (typeof email !== "string" || !email.trim()) {
       return res.status(400).json({ message: "Email is required." });
     }
 
@@ -244,7 +252,14 @@ export const resetPassword = async (req, res) => {
   try {
     const { email, otp, newPassword } = req.body;
 
-    if (!email || !otp || !newPassword) {
+    if (
+      typeof email !== "string" ||
+      typeof otp !== "string" ||
+      typeof newPassword !== "string" ||
+      !email.trim() ||
+      !otp.trim() ||
+      !newPassword
+    ) {
       return res.status(400).json({
         message: "Email, OTP and new password are required.",
       });
@@ -311,8 +326,8 @@ export const updateUserProfile = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    if (name) user.name = name.trim();
-    if (email) user.email = email.toLowerCase().trim();
+    if (typeof name === "string" && name.trim()) user.name = name.trim();
+    if (typeof email === "string" && email.trim()) user.email = email.toLowerCase().trim();
 
     const updatedUser = await user.save();
 
@@ -354,6 +369,9 @@ export const getAllStudents = async (req, res) => {
 export const deleteStudent = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid student ID." });
+    }
 
     const student = await User.findById(id);
     if (!student) {
@@ -377,6 +395,9 @@ export const deleteStudent = async (req, res) => {
 export const toggleBlockStudent = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid student ID." });
+    }
 
     const student = await User.findById(id);
     if (!student) {
@@ -412,14 +433,14 @@ export const toggleBlockStudent = async (req, res) => {
 export const getStudentByIndexNumber = async (req, res) => {
   try {
     const { indexNumber } = req.params;
-    if (!indexNumber) {
+    if (typeof indexNumber !== "string" || !indexNumber.trim()) {
       return res.status(400).json({ message: "Index number is required." });
     }
 
     // Find student by case-insensitive indexNumber
     const student = await User.findOne({
       role: "student",
-      indexNumber: { $regex: new RegExp(`^${indexNumber.trim()}$`, "i") }
+      indexNumber: { $regex: new RegExp(`^${escapeRegex(indexNumber.trim())}$`, "i") }
     }).select("-password");
 
     if (!student) {
@@ -439,7 +460,11 @@ export const updateStudentPayment = async (req, res) => {
     const { id } = req.params;
     const { month, isPaid } = req.body;
 
-    if (!month) {
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid student ID." });
+    }
+
+    if (typeof month !== "string" || !month.trim()) {
       return res.status(400).json({ message: "Month name is required." });
     }
 
@@ -504,13 +529,13 @@ export const getScanSession = async (req, res) => {
 export const updateScanSession = async (req, res) => {
   try {
     const { indexNumber } = req.body;
-    if (!indexNumber) {
+    if (typeof indexNumber !== "string" || !indexNumber.trim()) {
       return res.status(400).json({ message: "Index number is required." });
     }
 
     const student = await User.findOne({
       role: "student",
-      indexNumber: { $regex: new RegExp(`^${indexNumber.trim()}$`, "i") }
+      indexNumber: { $regex: new RegExp(`^${escapeRegex(indexNumber.trim())}$`, "i") }
     }).select("-password");
 
     if (!student) {

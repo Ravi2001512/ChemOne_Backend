@@ -20,8 +20,8 @@ export const submitScore = async (req, res) => {
 
     console.log(`Submitting score for ${game}: ${score} (Student: ${studentId})`);
 
-    if (!game || score === undefined) {
-      return res.status(400).json({ message: "Game and score are required" });
+    if (typeof game !== "string" || !game.trim() || score === undefined || !Number.isFinite(Number(score))) {
+      return res.status(400).json({ message: "Valid game and score are required" });
     }
 
     const { start, end } = getCurrentMonthRange();
@@ -67,6 +67,9 @@ export const submitScore = async (req, res) => {
 export const getLeaderboard = async (req, res) => {
   try {
     const { game } = req.params;
+    if (typeof game !== "string" || !game.trim()) {
+      return res.status(400).json({ message: "Invalid game" });
+    }
     const { start, end } = getCurrentMonthRange();
 
     const scores = await GameScore.find({ 
@@ -89,6 +92,9 @@ export const getLeaderboard = async (req, res) => {
 export const getUserScore = async (req, res) => {
     try {
       const { game } = req.params;
+      if (typeof game !== "string" || !game.trim()) {
+        return res.status(400).json({ message: "Invalid game" });
+      }
       const studentId = req.user.id;
       const { start, end } = getCurrentMonthRange();
   

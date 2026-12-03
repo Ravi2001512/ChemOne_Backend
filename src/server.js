@@ -18,6 +18,7 @@ import { fileURLToPath } from "url";
 import rateLimit from "express-rate-limit";
 
 import helmet from "helmet";
+import { sanitizeInput } from "./middleware/sanitizeInput.js";
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -62,6 +63,7 @@ app.use("/api/auth/reset-password", authLimiter);
 
 app.use(express.json({ limit: '10mb' })); // Reduced limit for security
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
+app.use(sanitizeInput); // Prevent NoSQL operator injection and prototype pollution
 
 // Serve static files (Uploaded Images)
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
