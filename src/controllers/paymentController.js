@@ -3,6 +3,7 @@ import Payment from "../models/Payment.js";
 import PaymentSettings from "../models/PaymentSettings.js";
 import User from "../models/User.js";
 import { paymentSlipsBucket } from "../config/gcs.js";
+import { isValidObjectId } from "../middleware/sanitizeInput.js";
 
 const CLASS_TYPES = ["theory", "revision", "paper"];
 
@@ -369,7 +370,7 @@ export const submitPaymentSlip = async (req, res) => {
 export const getPaymentSlips = async (req, res) => {
   try {
     const allowedStatuses = ["pending", "paid", "rejected"];
-    const status = req.query.status || "pending";
+    const status = typeof req.query.status === "string" && req.query.status ? req.query.status : "pending";
     if (status !== "all" && !allowedStatuses.includes(status)) {
       return res.status(400).json({ message: "Select a valid payment status." });
     }
@@ -408,6 +409,9 @@ export const getPaymentSlips = async (req, res) => {
 
 export const getPaymentSlipUrl = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid payment ID." });
+    }
     if (!paymentSlipsBucket) {
       return res.status(503).json({
         message: "Private payment slip storage is not configured.",
@@ -437,6 +441,9 @@ export const getPaymentSlipUrl = async (req, res) => {
 
 export const deletePaymentSlip = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid payment ID." });
+    }
     if (!paymentSlipsBucket) {
       return res.status(503).json({
         message: "Private payment slip storage is not configured.",
@@ -474,6 +481,9 @@ export const deletePaymentSlip = async (req, res) => {
 
 export const reviewPaymentSlip = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid payment ID." });
+    }
     const { decision, reviewNote = "" } = req.body;
     if (
       !["approve", "reject"].includes(decision) ||

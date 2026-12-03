@@ -1,6 +1,7 @@
 import SpotTest from '../models/SpotTest.js';
 import Submission from '../models/Submission.js';
 import bucket from '../config/gcs.js';
+import { isValidObjectId } from '../middleware/sanitizeInput.js';
 
 // Create a new Spot Test (Admin only)
 export const createTest = async (req, res) => {
@@ -102,6 +103,9 @@ export const getTests = async (req, res) => {
 // Get a single test by ID
 export const getTestById = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid test ID" });
+    }
     const test = await SpotTest.findById(req.params.id);
     if (!test) {
       return res.status(404).json({ success: false, message: "Test not found" });
@@ -151,6 +155,9 @@ export const getTestById = async (req, res) => {
 export const submitTest = async (req, res) => {
   try {
     const { testId, answers, timeTaken } = req.body;
+    if (!isValidObjectId(testId)) {
+      return res.status(400).json({ success: false, message: "Invalid test ID" });
+    }
     const test = await SpotTest.findById(testId);
 
     if (!test) {
@@ -221,6 +228,9 @@ export const submitTest = async (req, res) => {
 export const updateTest = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid test ID" });
+    }
     const { title, description, duration, batch, questions, testType, testImage } = req.body;
 
     const updatedTest = await SpotTest.findByIdAndUpdate(
@@ -251,6 +261,9 @@ export const updateTest = async (req, res) => {
 export const deleteTest = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid test ID" });
+    }
     const deletedTest = await SpotTest.findByIdAndDelete(id);
 
     if (!deletedTest) {
@@ -273,6 +286,9 @@ export const deleteTest = async (req, res) => {
 export const togglePublishTest = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid test ID" });
+    }
     const { isPublished } = req.body;
 
     const updateData = { isPublished };
@@ -310,6 +326,9 @@ export const togglePublishTest = async (req, res) => {
 export const getTestSubmissions = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: "Invalid test ID" });
+    }
 
     // Find submissions for this test and populate student data
     const submissions = await Submission.find({ test: id })
