@@ -1,5 +1,10 @@
 import GameScore from "../models/GameScore.js";
 
+const VALID_GAMES = new Set(["chembattle", "labgame", "organiccafe"]);
+const isValidScore = (score) =>
+  (typeof score === "number" && Number.isFinite(score)) ||
+  (typeof score === "string" && score.trim() !== "" && Number.isFinite(Number(score)));
+
 // Helper to get start and end of current month
 const getCurrentMonthRange = () => {
     const start = new Date();
@@ -15,14 +20,16 @@ const getCurrentMonthRange = () => {
 // @desc    Submit a new game score
 export const submitScore = async (req, res) => {
   try {
-    const { game, score } = req.body;
+    const { game: submittedGame, score } = req.body;
+    const game = typeof submittedGame === "string" ? submittedGame.trim() : "";
     const studentId = req.user.id;
 
     console.log(`Submitting score for ${game}: ${score} (Student: ${studentId})`);
 
-    if (!game || score === undefined) {
-      return res.status(400).json({ message: "Game and score are required" });
+    if (!VALID_GAMES.has(game) || !isValidScore(score)) {
+      return res.status(400).json({ message: "Valid game and score are required" });
     }
+    const numericScore = Number(score);
 
     const { start, end } = getCurrentMonthRange();
 
@@ -35,11 +42,11 @@ export const submitScore = async (req, res) => {
 
     if (existing) {
       const isHigherBetter = ["chembattle", "labgame", "organiccafe"].includes(game);
-      const shouldUpdate = isHigherBetter ? Number(score) > existing.score : Number(score) < existing.score;
+      const shouldUpdate = isHigherBetter ? numericScore > existing.score : numericScore < existing.score;
 
       if (shouldUpdate) {
         console.log(`Updating ${isHigherBetter ? "high" : "best"} score: ${existing.score} -> ${score}`);
-        existing.score = Number(score);
+        existing.score = numericScore;
         await existing.save();
         return res.status(200).json({ message: "This month's high score updated!", data: existing });
       } else {
@@ -52,7 +59,7 @@ export const submitScore = async (req, res) => {
     const newScore = await GameScore.create({
       student: studentId,
       game,
-      score: Number(score),
+      score: numericScore,
     });
 
     res.status(201).json({ message: "First score of the month submitted!", data: newScore });
@@ -67,6 +74,9 @@ export const submitScore = async (req, res) => {
 export const getLeaderboard = async (req, res) => {
   try {
     const { game } = req.params;
+    if (typeof game !== "string" || !game.trim()) {
+      return res.status(400).json({ message: "Invalid game" });
+    }
     const { start, end } = getCurrentMonthRange();
 
     const scores = await GameScore.find({ 
@@ -89,6 +99,9 @@ export const getLeaderboard = async (req, res) => {
 export const getUserScore = async (req, res) => {
     try {
       const { game } = req.params;
+      if (typeof game !== "string" || !game.trim()) {
+        return res.status(400).json({ message: "Invalid game" });
+      }
       const studentId = req.user.id;
       const { start, end } = getCurrentMonthRange();
   

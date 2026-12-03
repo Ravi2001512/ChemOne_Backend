@@ -79,7 +79,7 @@ export const handleChat = async (req, res) => {
   console.log("Selected model:", model);
 
   try {
-    if (!message) {
+    if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ reply: "No message provided" });
     }
 

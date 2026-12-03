@@ -3,6 +3,7 @@ import WorksheetSubmission from '../models/WorksheetSubmission.js';
 import bucket from '../config/gcs.js';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import User from '../models/User.js';
+import { isValidObjectId } from '../middleware/sanitizeInput.js';
 
 // Helper to get base URL dynamically
 const getBaseUrl = (req) => {
@@ -146,6 +147,7 @@ export const getWorksheets = async (req, res) => {
 export const viewWorksheetWithWatermark = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!isValidObjectId(id)) return res.status(400).json({ message: 'Invalid worksheet ID' });
         const worksheet = await Worksheet.findById(id);
         if (!worksheet) return res.status(404).json({ message: 'Worksheet not found' });
 
@@ -209,6 +211,9 @@ export const viewWorksheetWithWatermark = async (req, res) => {
 // DELETE worksheet 
 export const deleteWorksheet = async (req, res) => {
     try {
+        if (!isValidObjectId(req.params.id)) {
+            return res.status(400).json({ message: 'Invalid worksheet ID' });
+        }
         const worksheet = await Worksheet.findById(req.params.id);
 
         if (!worksheet) {
@@ -236,6 +241,9 @@ export const deleteWorksheet = async (req, res) => {
 export const submitWorksheetAnswer = async (req, res) => {
     try {
         const { id } = req.params; // Worksheet ID
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid worksheet ID' });
+        }
 
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });
@@ -296,6 +304,9 @@ export const submitWorksheetAnswer = async (req, res) => {
 export const getWorksheetSubmissions = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid worksheet ID' });
+        }
         const submissions = await WorksheetSubmission.find({ worksheet: id })
             .populate('student', 'name indexNumber')
             .sort({ createdAt: -1 });
@@ -317,6 +328,9 @@ export const getWorksheetSubmissions = async (req, res) => {
 export const deleteWorksheetAnswer = async (req, res) => {
     try {
         const { id } = req.params; // Worksheet ID
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid worksheet ID' });
+        }
 
         const submission = await WorksheetSubmission.findOne({ worksheet: id, student: req.user.id });
         if (!submission) {
@@ -346,6 +360,9 @@ export const deleteWorksheetAnswer = async (req, res) => {
 export const confirmWorksheetSubmission = async (req, res) => {
     try {
         const { id } = req.params; // Worksheet ID
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid worksheet ID' });
+        }
 
         const submission = await WorksheetSubmission.findOne({ worksheet: id, student: req.user.id });
         if (!submission) {
@@ -365,6 +382,9 @@ export const confirmWorksheetSubmission = async (req, res) => {
 export const uploadOfficialAnswer = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid worksheet ID' });
+        }
 
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });
